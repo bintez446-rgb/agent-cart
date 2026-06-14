@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
+import { useAuth } from '../context/AuthContext';
 
 const STATUS_STYLES = {
   processing: 'bg-yellow-100 text-yellow-700',
@@ -11,13 +12,18 @@ const STATUS_STYLES = {
 export default function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
 
   useEffect(() => {
-    api.get('/api/orders?userId=u001')
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    api.get(`/api/orders?userId=${user.id}`)
       .then(r => setOrders(r.data))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   if (loading) return <div className="text-center text-gray-400 py-16">Loading orders...</div>;
 

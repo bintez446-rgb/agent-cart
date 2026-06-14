@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import { products } from '../../../server/data/seed.js';
 
-// In production fetch from API; here we import seed data directly for simplicity
+// Featured products - fetched from API in real app, hardcoded here for demo
 const FEATURED = [
   { id: "p001", name: "Wireless Noise-Cancelling Headphones", category: "Electronics", price: 12500, stock: 23, rating: 4.5, description: "Premium over-ear headphones with 30hr battery life and active noise cancellation." },
   { id: "p003", name: "Laptop Stand - Adjustable", category: "Accessories", price: 2999, stock: 55, rating: 4.7, description: "Ergonomic aluminium laptop stand, height adjustable, fits 13–17 inch laptops." },

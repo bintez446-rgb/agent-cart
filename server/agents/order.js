@@ -1,5 +1,5 @@
 const { callClaude } = require('../utils/claudeClient');
-const { getProductById } = require('../data/seed');
+const { getProductById } = require('../utils/db');
 
 const SYSTEM_PROMPT = `You are the Order Agent for AgentCart, an AI-powered e-commerce platform.
 Your job is to help customers manage their cart and complete checkout.
@@ -35,8 +35,15 @@ async function handleOrder(messages, cart = { items: [] }) {
     ? 'CART: Empty\n\n'
     : `CART:\n${cart.items.map(i => `- ${i.name} x${i.qty} = Rs. ${(i.price * i.qty).toLocaleString()}`).join('\n')}\nTotal: Rs. ${cartTotal.toLocaleString()}\n\n`;
 
+  const latestMessage = messages[messages.length - 1]?.content || '';
+  const productIdMatch = latestMessage.match(/p\d{3}/i);
+  const requestedProduct = productIdMatch ? await getProductById(productIdMatch[0].toUpperCase()) : null;
+  const productContext = requestedProduct
+    ? `PRODUCT: ${requestedProduct.id} - ${requestedProduct.name} | Rs. ${requestedProduct.price.toLocaleString()}\n\n`
+    : '';
+
   const messagesWithContext = [
-    { role: 'user', content: cartContext + 'Use the cart state above when answering.' },
+    { role: 'user', content: cartContext + productContext + 'Use the cart state above when answering.' },
     { role: 'assistant', content: 'Got it, I can see the current cart.' },
     ...messages,
   ];

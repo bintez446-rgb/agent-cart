@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function CartDrawer({ cart, open, onClose, onRemove }) {
+export default function CartDrawer({ cart, open, onClose, onRemove, onCheckoutClick }) {
   const total = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   return (
@@ -44,7 +44,7 @@ export default function CartDrawer({ cart, open, onClose, onRemove }) {
               <span className="font-semibold">Total</span>
               <span className="font-bold text-brand text-lg">Rs. {total.toLocaleString()}</span>
             </div>
-            <button className="w-full bg-brand text-white py-3 rounded-xl font-semibold hover:bg-brand-dark transition-colors">
+            <button onClick={onCheckoutClick} className="w-full bg-brand text-white py-3 rounded-xl font-semibold hover:bg-brand-dark transition-colors">
               Checkout via Chat →
             </button>
             <p className="text-center text-gray-400 text-xs mt-2">Open the chat widget to complete checkout</p>

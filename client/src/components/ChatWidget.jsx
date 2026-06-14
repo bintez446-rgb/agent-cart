@@ -16,12 +16,16 @@ const QUICK_PROMPTS = [
   "Products under Rs. 3000",
 ];
 
-export default function ChatWidget({ cart, userId }) {
-  const [open, setOpen] = useState(false);
+export default function ChatWidget({ cart, userId, open: externalOpen, setOpen: externalSetOpen }) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [input, setInput] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const { messages, loading, activeAgent, escalated, sendMessage, resetChat } = useChat(cart, userId);
+
+  // Use external open state if provided, otherwise use internal state
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = externalSetOpen || setInternalOpen;
 
   // Auto-scroll to bottom
   useEffect(() => {

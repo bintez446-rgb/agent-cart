@@ -1,41 +1,74 @@
 const express = require('express');
 const router = express.Router();
-const { v4: uuidv4 } = require('uuid');
-const { getOrderById, getOrdersByUser, orders } = require('../data/seed');
+const Order = require('../models/Order');
+const { auth, requireRole } = require('../middleware/auth');
 
-// GET /api/orders?userId=u001 — get orders for a user
-router.get('/', (req, res) => {
-  const { userId } = req.query;
-  if (!userId) return res.status(400).json({ error: 'userId is required' });
-  res.json(getOrdersByUser(userId));
-});
-
-// GET /api/orders/:id — get single order
-router.get('/:id', (req, res) => {
-  const order = getOrderById(req.params.id.toUpperCase());
-  if (!order) return res.status(404).json({ error: 'Order not found' });
-  res.json(order);
-});
-
-// POST /api/orders — place a new order
-router.post('/', (req, res) => {
-  const { userId, items, address, paymentMethod } = req.body;
-  if (!userId || !items || !items.length) {
-    return res.status(400).json({ error: 'userId and items are required' });
+// GET /api/orders?userId=u001
+router.get('/', async (req, res) => {
+  try {
+    const { userId } = req.query;
+    if (!userId) return res.status(400).json({ error: 'userId is required' });
+    const orders = await Order.find({ userId });
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-  const total = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
-  const newOrder = {
-    id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-    userId,
-    items,
-    total,
-    address: address || 'Not provided',
-    paymentMethod: paymentMethod || 'Cash on Delivery',
-    status: 'processing',
-    placedAt: new Date().toISOString().split('T')[0],
-  };
-  orders.push(newOrder); // In production, save to DB
-  res.status(201).json(newOrder);
+});
+
+// GET /api/orders/admin/list - admin only: list all orders
+router.get('/admin/list', auth, requireRole('admin'), async (req, res) => {
+  try {
+    const orders = await Order.find().sort({ placedAt: -1 });
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/orders/:id
+router.get('/:id', async (req, res) => {
+  try {
+    const order = await Order.findOne({ id: req.params.id.toUpperCase() });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/orders/admin/list - admin only: list all orders
+router.get('/admin/list', auth, requireRole('admin'), async (req, res) => {
+  try {
+    const orders = await Order.find().sort({ placedAt: -1 });
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/orders — place new order
+router.post('/', async (req, res) => {
+  try {
+    const { userId, items, address, paymentMethod } = req.body;
+    if (!userId || !items?.length) {
+      return res.status(400).json({ error: 'userId and items are required' });
+    }
+    
+    const total = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    const newOrder = new Order({
+      id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+      userId,
+      items,
+      total,
+      address: address || 'Not provided',
+      paymentMethod: paymentMethod || 'Cash on Delivery'
+    });
+    
+    await newOrder.save();
+    res.status(201).json(newOrder);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;

@@ -5,4 +5,13 @@ const api = axios.create({
   timeout: 30000,
 });
 
+// Attach token from localStorage to requests
+api.interceptors.request.use(cfg => {
+  try {
+    const token = localStorage.getItem('ac_token');
+    if (token) cfg.headers = { ...(cfg.headers || {}), Authorization: `Bearer ${token}` };
+  } catch (e) {}
+  return cfg;
+});
+
 export default api;

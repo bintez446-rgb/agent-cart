@@ -1,5 +1,5 @@
 const { callClaude } = require('../utils/claudeClient');
-const { searchProducts, getProductsByBudget, getProducts } = require('../data/seed');
+const { searchProducts, getProductsByBudget, getProducts } = require('../utils/db');
 
 const SYSTEM_PROMPT = `You are the Recommendation Agent for AgentCart, a general retail e-commerce store.
 Your job is to help customers discover products they'll love.
@@ -24,23 +24,23 @@ Use those products to make your recommendations.
  * @returns {string} - Agent response
  */
 async function recommend(messages, latestMessage) {
-  // Extract budget if mentioned (e.g. "under 10000", "Rs. 5000", "below 8000")
   const budgetMatch = latestMessage.match(/(?:under|below|less than|upto|up to|rs\.?|pkr)?\s*(\d[\d,]*)/i);
   let relevantProducts;
 
   if (budgetMatch) {
     const budget = parseInt(budgetMatch[1].replace(/,/g, ''));
-    relevantProducts = budget > 500 ? getProductsByBudget(budget) : getProducts();
+    relevantProducts = await getProductsByBudget(budget);
   } else {
-    relevantProducts = searchProducts(latestMessage);
-    if (relevantProducts.length === 0) relevantProducts = getProducts().slice(0, 6);
+    relevantProducts = await searchProducts(latestMessage);
+    if (relevantProducts.length === 0) {
+      relevantProducts = (await getProducts()).slice(0, 6);
+    }
   }
 
   const productContext = `AVAILABLE PRODUCTS:\n${relevantProducts
     .map(p => `- [${p.id}] ${p.name} | Rs. ${p.price.toLocaleString()} | Stock: ${p.stock} | ${p.description}`)
     .join('\n')}\n\n`;
 
-  // Prepend context as a system-style user message
   const messagesWithContext = [
     { role: 'user', content: productContext + 'Use the products above to answer the customer.' },
     { role: 'assistant', content: 'Understood! I have the product catalogue ready.' },

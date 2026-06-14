@@ -1,5 +1,5 @@
 const { callClaude } = require('../utils/claudeClient');
-const { searchProducts, getProductById } = require('../data/seed');
+const { searchProducts } = require('../utils/db');
 
 const SYSTEM_PROMPT = `You are the Inventory & Pricing Agent for AgentCart.
 Your job is to answer questions about stock availability, pricing, and active promotions.
@@ -25,7 +25,7 @@ You will receive a PRODUCT CONTEXT block with matching products before the conve
  * @returns {string} - Agent response
  */
 async function checkInventory(messages, latestMessage) {
-  const found = searchProducts(latestMessage);
+  const found = await searchProducts(latestMessage);
   const productContext = found.length > 0
     ? `PRODUCT CONTEXT:\n${found.map(p =>
         `- [${p.id}] ${p.name} | Rs. ${p.price.toLocaleString()} | Stock: ${p.stock} units | Category: ${p.category}`
